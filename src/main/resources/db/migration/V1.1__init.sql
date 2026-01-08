@@ -1,4 +1,3 @@
-
 -- Users & Roles
 CREATE TABLE roles (
   id BIGSERIAL PRIMARY KEY,

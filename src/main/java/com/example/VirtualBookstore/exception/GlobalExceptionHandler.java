@@ -31,4 +31,11 @@ public ResponseEntity<?> validation(MethodArgumentNotValidException ex) {
 public ResponseEntity<?> server(Exception ex) {
  return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "Internal error"));
 }
+
+@ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+public ResponseEntity<?> dataIntegrity(org.springframework.dao.DataIntegrityViolationException ex) {
+  return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+      .body(java.util.Map.of("error", "Invalid data: " + ex.getMostSpecificCause().getMessage()));
+}
+
 }

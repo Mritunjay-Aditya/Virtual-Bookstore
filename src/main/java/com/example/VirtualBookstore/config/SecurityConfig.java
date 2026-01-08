@@ -2,7 +2,6 @@ package com.example.VirtualBookstore.config;
 
 
 
-
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -26,7 +25,7 @@ import com.example.VirtualBookstore.repository.UserRepository;
 
 @Configuration
 @EnableWebSecurity
-@EnableMethodSecurity
+@EnableMethodSecurity // <-- enables @PreAuthorize on methods
 public class SecurityConfig {
 
   private final UserRepository userRepository;
@@ -40,13 +39,18 @@ public class SecurityConfig {
   @Bean
   public UserDetailsService userDetailsService() {
     return username -> userRepository.findByEmail(username)
-        .map(u -> User.withUsername(u.getEmail())
-            .password(u.getPassword())
-            .disabled(!u.isEnabled())
-            .authorities(
-                u.getRoles().stream().map(r -> r.getName()).toArray(String[]::new)
-            )
-            .build())
+        .map(u -> {
+          String[] authorities = (u.getRoles() == null ? java.util.Set.<com.example.VirtualBookstore.domain.Role>of() : u.getRoles())
+              .stream()
+              .map(r -> r.getName())
+              .toArray(String[]::new);
+
+          return User.withUsername(u.getEmail())
+              .password(u.getPassword())
+              .disabled(!u.isEnabled())
+              .authorities(authorities)
+              .build();
+        })
         .orElseThrow(() -> new UsernameNotFoundException("User not found"));
   }
 
@@ -68,13 +72,19 @@ public class SecurityConfig {
     http
       .csrf(csrf -> csrf.disable())
       .authorizeHttpRequests(auth -> auth
-        .requestMatchers("/api/auth/**", "/v3/api-docs/**", "/swagger-ui/**").permitAll()
+        .requestMatchers(
+            "/api/auth/**",        // register / login
+            "/v3/api-docs/**",     // OpenAPI JSON
+            "/swagger-ui/**",      // Swagger UI assets
+            "/swagger-ui.html"     // legacy entry
+        ).permitAll()
         .requestMatchers("/api/admin/**").hasRole("ADMIN")
         .anyRequest().authenticated()
       )
       .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
       .httpBasic(Customizer.withDefaults());
 
+    // Add JWT filter before UsernamePasswordAuthenticationFilter
     http.addFilterBefore(new JwtAuthFilter(jwtTokenService, userDetailsService()),
         UsernamePasswordAuthenticationFilter.class);
 

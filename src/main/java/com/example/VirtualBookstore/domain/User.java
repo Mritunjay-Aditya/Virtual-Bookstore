@@ -1,12 +1,27 @@
 package com.example.VirtualBookstore.domain;
 
 
-//User.java
-import jakarta.persistence.*;
-import lombok.*;
-
 import java.time.Instant;
 import java.util.Set;
+
+import org.hibernate.annotations.CreationTimestamp;
+
+//User.java
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity @Table(name = "users")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
@@ -23,9 +38,14 @@ private String password;
 @Column(nullable = false)
 private String fullName;
 
+@CreationTimestamp
+@Column(name = "created_at", nullable = false, updatable = false)
+private Instant createdAt;
+
+
 private boolean enabled = true;
 
-private Instant createdAt = Instant.now();
+//private Instant createdAt = Instant.now();
 
 @ManyToMany(fetch = FetchType.EAGER)
 @JoinTable(name = "user_roles",
